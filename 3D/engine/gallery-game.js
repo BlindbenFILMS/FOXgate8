@@ -444,6 +444,29 @@ export async function createGallery({ container, onProgress = () => {}, onNear =
   }
   function occRemove(root) { const T = root.userData.occT; if (!T || !OCC) return; if (T.hidden) OCC.hidden--; T.hidden = false; T.objs = []; const i = OCC.tiles.indexOf(T); if (i >= 0) OCC.tiles.splice(i, 1); }
   function occSet(T, hide) { if (hide === T.hidden) return; T.hidden = hide; OCC.hidden += hide ? 1 : -1; for (const o of T.objs) { o.userData.occ = hide; o.layers.set(hide || o.userData.far ? 1 : 0); } }
+  // (24 Nov, Ben) SELFIE: the "phone" sees the fox from in front at arm's length, the gallery behind. Drawn once to the screen's
+  // canvas, copied out in the same moment (4:5, the shape Instagram + phones like), then the normal view is drawn straight back
+  // over it, so the screen never shows it. Returns a canvas, or null.
+  function selfieShot(o = {}) {
+    if (!player) return null;
+    const DMAX = o.d ?? 1.6, SIDE = o.side ?? 0.45, UP = o.up ?? 0.2, LOOK = o.look ?? 0.7, FOV = o.fov ?? 50;
+    const f = Pl.face, fx = Math.sin(f), fz = Math.cos(f), rx = -fz, rz = fx;
+    player.updateMatrixWorld(true); const hb = new THREE.Box3().setFromObject(player), top = hb.max.y, hy = top - 0.28;
+    const hit = cast(Pl.x, hy, Pl.z, fx, 0, fz, DMAX + 0.4), d = Math.max(0.75, Math.min(DMAX, hit ? hit.distance - 0.3 : DMAX));
+    const cv = renderer.domElement, W0 = cv.width, H0 = cv.height; let cw = W0, ch = Math.round(W0 * 5 / 4); if (ch > H0) { ch = H0; cw = Math.round(H0 * 4 / 5); }
+    const tanFull = Math.tan(THREE.MathUtils.degToRad(FOV) / 2) / (ch / H0);   // the 4:5 cut is about 50° tall
+    const cam = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(2 * Math.atan(tanFull)), W0 / H0, 0.05, camera.far);
+    cam.layers.mask = camera.layers.mask;
+    cam.position.set(Pl.x + fx * d + rx * SIDE, hy + UP, Pl.z + fz * d + rz * SIDE); cam.lookAt(Pl.x, hy - LOOK, Pl.z);   // aimed below the face: the face sits in the top half, clear of the words
+    const hid = OCC ? OCC.tiles.filter(T => T.hidden) : []; for (const T of hid) occSet(T, false);   // anything culled from the normal view: back for the photo
+    let out = null;
+    try { renderer.setRenderTarget(null); renderer.render(scene, cam);
+      out = document.createElement('canvas'); out.width = cw; out.height = ch; out.getContext('2d').drawImage(cv, (W0 - cw) / 2, (H0 - ch) / 2, cw, ch, 0, 0, cw, ch);
+    } catch (e) { console.warn('selfie failed', e); out = null; }
+    for (const T of hid) occSet(T, true);
+    renderer.render(scene, camera);
+    return out;
+  }
   function occCull() {
     if (!OCC_ON || NOWORLD) return; if (!OCC) occBuild();
     const e = camera.position, t0 = performance.now();
@@ -1784,6 +1807,8 @@ export async function createGallery({ container, onProgress = () => {}, onNear =
       looks: () => [...remotes.values()].map(r => r.prof ? { head: r.prof.head, art: r.prof.art } : null).filter(Boolean) },
     wave() { showWave(player); if (FX && player.userData.gameFox) FX.emote(player, 'wave'); },
     emote(name) { if (FX && player && player.userData.gameFox) FX.emote(player, name); },   // (13 Nov) the game fox's emotes: FX.EMOTES
+    emoting: () => !!(player && player.userData.emote && !player.userData.emote.out) && player.userData.emote.name,
+    selfie: selfieShot,
     foxes: FX,
     style: () => ({ ...style }),
     setStyle(st) { style = { pal: st.pal | 0, art: st.art || DEFAULT_ART }; if (st.head) style.head = st.head; if (st.shirt) style.shirt = st.shirt; buildPlayer(); },

@@ -128,8 +128,8 @@ window.GMEDIA = u => (typeof u === 'string' && !/^(https?:|blob:|data:)/.test(u)
   body.studio-open #actBtn, body.studio-open #lookBtn, body.studio-open #act { display:none !important; }
   #emotePop { position:fixed; z-index:21; left:12px; right:12px; top:calc(70px + env(safe-area-inset-top)); max-width:520px; margin-left:auto; display:none; background:#201e1d; padding:12px 14px 14px; border:2px solid var(--ink); }
   #emotePop .lab { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; margin:0 0 8px; color:#ff9783; }
-  #emotePop .opts { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:6px; }
-  #emotePop button { min-height:52px; padding:8px 10px; border:2px solid var(--ink); background:transparent; color:var(--ink); font:800 13px/1.2 var(--font); letter-spacing:.06em; text-transform:uppercase; border-radius:0; cursor:pointer; }
+  #emotePop .opts { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }   /* (24 Nov, Ben) 8 moves: always 2 lines of 4 */
+  #emotePop button { min-height:52px; padding:6px 4px; border:2px solid var(--ink); background:transparent; color:var(--ink); font:800 13px/1.2 var(--font); letter-spacing:.06em; text-transform:uppercase; border-radius:0; cursor:pointer; }
   #emotePop button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   #camPop .lab { font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; margin:0 0 8px; color:#ff9783; }
   #camPop .opts { display:grid; gap:6px; }
@@ -860,7 +860,10 @@ const NETREADY = import('./engine/gallery-net.js').then(async ({ connectGallery 
   // (13 Nov, Ben) the game's fox: WAVE opens the moves (wave, high five, dance, sit and more), seen by everyone here
   const emotePop = document.createElement('div'); emotePop.id = 'emotePop'; emotePop.setAttribute('role', 'dialog'); emotePop.setAttribute('aria-label', 'Moves');
   if (G.foxes) { emotePop.innerHTML = '<p class="lab">Moves · everyone here sees them</p><div class="opts">' + G.foxes.EMOTES.map(([k, lab, say]) => '<button type="button" data-e="' + k + '" aria-label="' + say + '">' + lab + '</button>').join('') + '</div>'; document.body.appendChild(emotePop);
-    emotePop.addEventListener('click', e => { const b = e.target.closest('button[data-e]'); if (!b) return; const k = b.dataset.e; if (k === 'wave') G.wave(); else G.emote(k); net.emote(k); emotePop.style.display = 'none'; $('live').textContent = b.getAttribute('aria-label'); $('waveBtn').focus(); });
+    // (24 Nov, Ben) SELFIE takes a real snapshot (at the move's "click") you can share or save: engine/gallery-selfie.js
+    let SNAP = null; import('./engine/gallery-selfie.js').then(m => { SNAP = m.setupSelfie({ G, logo: 'gallery/img/bcp_logo_white.webp', back: () => $('waveBtn').focus() }); }).catch(e => console.warn('selfie unavailable', e));
+    emotePop.addEventListener('click', e => { const b = e.target.closest('button[data-e]'); if (!b) return; const k = b.dataset.e; if (k === 'wave') G.wave(); else G.emote(k); net.emote(k); emotePop.style.display = 'none'; $('live').textContent = b.getAttribute('aria-label'); $('waveBtn').focus();
+      if (k === 's_selfie' && SNAP) setTimeout(() => { if (G.emoting() === 's_selfie') SNAP.take(); }, 1550); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && emotePop.style.display === 'block') { emotePop.style.display = 'none'; $('waveBtn').focus(); } }); }
   $('waveBtn').onclick = () => { if (!G.foxes) { G.wave(); net.emote('wave'); return; } const open = emotePop.style.display === 'block'; emotePop.style.display = open ? 'none' : 'block'; if (!open) { const f = emotePop.querySelector('button'); if (f) f.focus(); } };
   window.NET = net;

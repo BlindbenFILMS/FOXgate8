@@ -11,10 +11,9 @@ import { gameFox } from '../gamefox/game-fox.js';
 
 export const MIRROR_LAYER = 5;   // (13 Nov) what the shirt studio's mirrors draw: foxes + the studio
 export const FOX_SCALE_GAME = 0.56;   // the game's fox is ~3.1 units tall: ~1.75 m in the gallery
-export const EMOTES = [   // [key, button label, spoken name]
-  ['wave', 'WAVE', 'Wave hello'], ['s_high5', 'HIGH FIVE', 'High five'], ['groove', 'DANCE', 'Dance'], ['p_sit', 'SIT', 'Sit on the ground'],
-  ['clap', 'CLAP', 'Clap'], ['cheer', 'CHEER', 'Cheer'], ['bow', 'BOW', 'Take a bow'], ['point', 'POINT', 'Point'], ['think', 'THINK', 'Think'],
-  ['laugh', 'LAUGH', 'Laugh'], ['nod', 'YES', 'Nod yes'], ['shake', 'NO', 'Shake no'], ['shrug', 'SHRUG', 'Shrug'], ['s_selfie', 'SELFIE', 'Take a selfie'], ['s_hug', 'HUG', 'Hug'],
+export const EMOTES = [   // [key, button label, spoken name] · (24 Nov, Ben) kept short: 8, two lines of 4 on a phone
+  ['wave', 'WAVE', 'Wave hello'], ['s_high5', 'HIGH FIVE', 'High five'], ['s_hug', 'HUG', 'Hug'], ['groove', 'DANCE', 'Dance'],
+  ['p_sit', 'SIT', 'Sit on the ground'], ['clap', 'CLAP', 'Clap'], ['s_selfie', 'SELFIE', 'Take a selfie'], ['bow', 'BOW', 'Take a bow'],
 ];
 const LOOPS = new Set(['groove', 'p_sit', 'clap', 'think']);   // these keep going until you move or pick another
 
