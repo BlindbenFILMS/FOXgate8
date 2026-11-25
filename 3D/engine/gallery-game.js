@@ -660,7 +660,7 @@ export async function createGallery({ container, onProgress = () => {}, onNear =
   const vidTex = new THREE.VideoTexture(video); vidTex.colorSpace = THREE.SRGBColorSpace;
   const vidMat = new THREE.MeshBasicMaterial({ map: vidTex });
   let hls = null, curUrl = null, soundOK = false, vidFail = new Set();
-  let hushPaused = false; const zPend = { u: null, t: 0 };   // the film we paused because an artwork was opened
+  let hushPaused = false, liveHold = false; const zPend = { u: null, t: 0 };   // the film we paused because an artwork was opened
   let pendingSeek = null;   // a watch party asked for a time before the film had loaded
   video.addEventListener('loadedmetadata', () => { if (pendingSeek && pendingSeek.u === curUrl) { try { video.currentTime = pendingSeek.t % (video.duration || 1e9); } catch (e) {} } pendingSeek = null; });
   // a host's live camera / screen share can take over one screen (LIVE.idx); everything else shows the room film or its poster
@@ -719,7 +719,7 @@ export async function createGallery({ container, onProgress = () => {}, onNear =
   // "blesses" our one shared video element by playing it with sound inside that tap; after that every zone autoplays with audio.
   const unlockSound = () => {
     if (soundOK) return; soundOK = true; video.muted = false;
-    if (curUrl) { video.play().catch(() => {}); return; }
+    if (curUrl) { if (!liveHold && !window.HUSH) video.play().catch(() => {}); return; }
     const first = vids.find(v => v.local); if (!first) return;
     video.src = (window.GMEDIA || (u => u))(first.local); video.volume = 0;
     video.play().then(() => { if (!curUrl) { video.pause(); video.removeAttribute('src'); video.load(); } video.volume = 1; }).catch(() => { video.volume = 1; });
@@ -1308,7 +1308,17 @@ export async function createGallery({ container, onProgress = () => {}, onNear =
       const ease = (cur, want, other) => want ? want : (other ? cur + (0 - cur) * k : 0);
       St.kx = ease(St.kx || 0, kx, kz); St.kz = ease(St.kz || 0, kz, kx);
       if (!kx && Math.abs(St.kx) < 0.02) St.kx = 0; if (!kz && Math.abs(St.kz) < 0.02) St.kz = 0; }
-    let ix = input.jx + St.kx, iz = input.jy + St.kz;
+    // (24 Nov, Ben: the fox looked pointed diagonally walking forward, and quirky) a thumb never pushes the stick exactly
+    // straight, so the fox walked a few degrees off and the camera kept swinging after it. Like a console stick now: a small
+    // dead zone in the middle (no creeping, no twitching), and within 20° of straight ahead / back it IS straight
+    // (14° for straight left / right). Past that, every angle in between still works.
+    let jx = input.jx, jy = input.jy; { const jl = Math.hypot(jx, jy);
+      if (jl < 0.14) { jx = jy = 0; } else {
+        const m = Math.min(1, (jl - 0.14) / 0.86); let a = Math.atan2(jx, jy);   // 0 = straight ahead
+        const snap = (t, w) => { const d = Math.atan2(Math.sin(a - t), Math.cos(a - t)); return Math.abs(d) < w ? t : a; };
+        a = snap(0, 0.35); a = snap(Math.PI, 0.35); a = snap(-Math.PI, 0.35); a = snap(Math.PI / 2, 0.24); a = snap(-Math.PI / 2, 0.24);
+        jx = Math.sin(a) * m; jy = Math.cos(a) * m; } }
+    let ix = jx + St.kx, iz = jy + St.kz;
     if (HOLD) { ix = 0; iz = 0; }   /* (29 Oct) a painting game is on: the fox stands still, taps and swipes belong to the game */
     const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     let mag = Math.min(1, il);
@@ -1704,7 +1714,7 @@ export async function createGallery({ container, onProgress = () => {}, onNear =
       campus.tick(dt); if (campus.cinema.player) campus.cinema.player(Pl.x, Pl.y, Pl.z, dt);
       // showtimes: in the cinema the film is locked to the clock (everyone sees the same frame); between shows it waits at the start
       const cs = campus.cinema.screens.find(x => x.u === curUrl);   // (22 Oct: two screens, each on its own showtimes)
-      if (curUrl && cs && video.readyState >= 1 && !window.HUSH) {
+      if (curUrl && cs && video.readyState >= 1 && !window.HUSH && !liveHold) {   // (24 Nov) not while a live show has the screen
         if (cs.F && isFinite(video.duration) && video.duration > 5 && Math.abs(cs.F.len - video.duration) > 0.5) { cs.F.len = video.duration; cs.F.every = Math.max(cs.F.every, Math.ceil(video.duration / 60) + 2); }   // (the film's real length, once known)
         const S = cs.show();
         if (S.on) { cineT -= dt; if (cineT <= 0 && Math.abs(video.currentTime - S.t) > 2 && S.t < (video.duration || 1e9) - 1) { cineT = 3; try { video.currentTime = S.t; } catch (e) {} }   // (at most one seek every 3 s, so a slow connection isn't kept seeking)
@@ -1754,7 +1764,10 @@ export async function createGallery({ container, onProgress = () => {}, onNear =
       // films: only start once you've settled in a room (running past a doorway doesn't spin up a film for a second)
       if (zUrl !== zPend.u) { zPend.u = zUrl; zPend.t = 0; } else zPend.t += 0.25;
       if (!zUrl || zUrl === curUrl || zPend.t >= (fast ? 1.5 : 0.25)) playUrl(zUrl);
-      if (window.HUSH) { if (!video.paused) { video.pause(); hushPaused = true; } } else if (hushPaused) { hushPaused = false; if (video.paused && (video.currentSrc || video.src)) video.play().catch(() => {}); }   // the room film pauses while an artwork is open, and picks up where it left off
+      // (24 Nov, Ben) a host's live camera / screen share on THIS room's screen: the room film PAUSES (its sound kept playing under
+      // the live show: phones, iPhones above all, ignore a video's volume, so turning it to 0 did nothing). It picks up again after.
+      const lv = LIVE.idx >= 0 ? vids[LIVE.idx] : null, liveHere = !!lv && (lv.u === zUrl || (lv.zone && lv.zone.containsPoint(pp)) || (lv.zones && lv.zones.some(q => q.containsPoint(pp)))); liveHold = liveHere;
+      if (window.HUSH || liveHere) { if (!video.paused) { video.pause(); hushPaused = true; } } else if (hushPaused) { hushPaused = false; if (video.paused && (video.currentSrc || video.src)) video.play().catch(() => {}); }   // the room film pauses while an artwork is open, and picks up where it left off
       if (zUrl) { let dmin = 1e9; for (const v of vids) if (v.u === zUrl) dmin = Math.min(dmin, vidPos(v).distanceTo(pp)); const vv = vids.filter(v => v.u === zUrl).reduce((b, v) => ((v.vol ?? 0.8) > (b.vol ?? 0.8) ? v : b));   /* (29 Oct, Ben: Dave's + Raquel's interviews were silent) a film on 2 screens takes the louder one's settings (the 2nd-floor copies are vol 0) */ const zs = vv.zone ? vv.zone.getSize(new THREE.Vector3()) : null, reach = vv.reach || Math.max(vv.dist || 20, zs ? Math.hypot(zs.x, zs.z) * 1.1 : 0); const zg = vv.zone && vv.zone.containsPoint(pp) ? 1 : (vv.zones || []).reduce((g, z, i) => z.containsPoint(pp) ? Math.min(g, (vv.zoneGains && vv.zoneGains[i]) ?? 1) : g, 1); video.volume = clamp((vv.vol ?? 0.8) * Math.max(vv.minVol ?? 0.45, 1 - dmin / reach) * zg * (LIVE.idx >= 0 ? (vids[LIVE.idx] && vids[LIVE.idx].u === zUrl ? 0 : 0.12) : 1), 0, 1); }   /* (29 Oct, Ben) the screen showing a host's camera or screen share is silent: its film makes no sound at all while it's live (films elsewhere drop to a murmur, as before) */   // (zg: some places hear it quieter, e.g. the AMB's stage room)   // a live host talk: the room film drops to a murmur   // never silent while you're in the zone
       if (!V.spot) { const n = nearest(); const key = n ? n.kind + n.label + (n.item && n.item.z) : null; if (key !== nearKey) { nearKey = key; onNear(n); } }
     }

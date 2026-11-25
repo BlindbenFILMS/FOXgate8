@@ -47,7 +47,8 @@ export const CAMPUS_STOPS = {
   chess: { x: -5.6, z: 50.2, face: 0, name: 'Talking Chess' },   // (28 Oct, Ben) the end of the walk north of the WHY House
   paint: { x: -5.4, z: -49.6, face: -2.36, name: 'Paint Together' },   // (28 Oct, Ben) the end of the walk north of the Academy of Music
   skate: { x: 62.5, z: 21.2, face: 0, name: 'The Skate Park' },
-  mobility: { x: 73.4, z: 16.8, face: Math.PI / 2, name: 'The Mobility Course' },   // (15 Nov, Ben) north of the cinema, its door facing west: in front of the door, facing it   // (13 Nov, Ben) between the Academy of Music and the cinema: outside its door, facing it   // (13 Nov, Ben) between the cinema and the WHY House: at its front, facing the big screen
+  mobility: { x: 73.4, z: -16.8, face: Math.PI / 2, name: 'The Mobility Course' },   // (24 Nov, Ben) now SOUTH of the cinema
+    // (15 Nov, Ben) north of the cinema, its door facing west: in front of the door, facing it   // (13 Nov, Ben) between the Academy of Music and the cinema: outside its door, facing it   // (13 Nov, Ben) between the cinema and the WHY House: at its front, facing the big screen
 };
 // the signpost by the big tree, and the walks it sends you on (along the paths, round the tree; the last point is the door)
 export const SIGNPOST = { x: 29.6, z: 2.1 };   // just ahead of where you start, a little to the left: the first thing you see
@@ -59,7 +60,7 @@ export const SIGN_DEST = [
   { to: 'chess', label: 'TALKING CHESS', icon: '♞', sub: 'Two tables at the end of the walk', route: [[33, 5.5], [30, 13], [29.5, 18.2], [25, 27], [18, 40], [8, 46], [-5.6, 50.2]] },
   { to: 'paint', label: 'PAINT TOGETHER', icon: '🖌', sub: 'A big shared canvas', route: [[33, -5.5], [30, -13], [29.5, -18.2], [25, -27], [18, -40], [8, -46], [-5.4, -49.6]] },
   { to: 'skate', label: 'SKATE PARK', icon: '🛹', sub: 'Fox skating · the White Cane film', route: [[33, -5], [37, -6.5], [46, -6], [56, -1], [61, 0], [62.5, 8], [62.5, 21.2]] },
-  { to: 'mobility', label: 'MOBILITY COURSE', icon: '◼', sub: 'The Ora-VNC™ course · walk it', route: [[33, -5], [37, -6.5], [46, -6], [56, -1], [61, 0], [70, 0], [70, 16.8], [73.4, 16.8]] },
+  { to: 'mobility', label: 'MOBILITY COURSE', icon: '◼', sub: 'The Ora-VNC™ course · walk it', route: [[33, -5], [37, -6.5], [46, -6], [56, -1], [61, 0], [70, 0], [70, -16.8], [73.4, -16.8]] },
 ];
 
 const texLive = (w, h, draw, rep) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };   // (one that's drawn on again later)
@@ -260,8 +261,10 @@ export function buildCampus({ scene, wood, woodify, vids = [], resolveImg = u =>
     { const zs = [C.z0 + T, TH[0].c - DW / 2, TH[0].c + DW / 2, TH[1].c - DW / 2, TH[1].c + DW / 2, C.z1 - T];
       for (let i = 0; i < 6; i += 2) box(PT, H, zs[i + 1] - zs[i], wallIn, LX + PT / 2, H / 2, (zs[i] + zs[i + 1]) / 2);
       for (const t of TH) { box(PT, H - DH, DW, wallIn, LX + PT / 2, DH + (H - DH) / 2, t.c);
-        for (const s of [-1, 1]) box(PT + 0.12, DH, 0.12, goldM, LX + PT / 2, DH / 2, t.c + s * (DW / 2 + 0.06), false);
-        box(PT + 0.12, 0.12, DW + 0.24, goldM, LX + PT / 2, DH + 0.06, t.c, false); } }
+        // (24 Nov, Ben: the door frames flickered) the gold frame sat flush with the doorway's own sides and top, two faces in one
+        // place fighting; it now stands 1.5 cm proud into the opening, so the gold always wins
+        for (const s of [-1, 1]) box(PT + 0.12, DH, 0.12, goldM, LX + PT / 2, DH / 2, t.c + s * (DW / 2 + 0.06 - 0.015), false);
+        box(PT + 0.12, 0.12, DW + 0.24, goldM, LX + PT / 2, DH + 0.06 - 0.015, t.c, false); } }
     box(C.x1 - T - LX - PT, H, 0.3, wallIn, (LX + PT + C.x1 - T) / 2, H / 2, cz);   // between the theatres
     // over each doorway, on the lobby side: SCREEN n and what's showing (redrawn with the showtimes)
     const doorSigns = TH.map(t => { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 300; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;

@@ -22,8 +22,9 @@ export const CAMPUS = {
 // and a path of white foam tiles from the east walk to the door
 // (15 Nov, Ben) moved back + east, off the ring path, and 3.6 m longer at the front: a LOBBY between the door and the course (room to walk, the film, the facts).
 // x, z = the course room's centre; the shell stands 0.15 m clear of the room's own walls (they used to share a plane and flickered)
-export const MOBILITY = { x: 84.9, z: 16.8, rot: -Math.PI / 2, x0: 75.7, x1: 90.6, z0: 13.1, z1: 20.5, lobby: 3.6, gap: 0.15,   // (15 Nov, Ben) turned 90° and moved NORTH of BLIND CAN Cinema, its door facing WEST like the cinema's
-  path: { w: 1.25, pts: [[75.95, 16.8], [70, 16.8], [70, 6.2]] } };   // x, z = the course room's centre · x0..z1 = the building's footprint · the white tile path: door → west → south to the cinema's forecourt
+export const MOBILITY = { x: 84.9, z: -16.8, rot: -Math.PI / 2, x0: 75.7, x1: 90.6, z0: -20.5, z1: -13.1,   // (24 Nov, Ben) same way round, moved to the SOUTH side of the cinema: the cinema between it and the skate park
+  lobby: 3.6, gap: 0.15,   // (15 Nov, Ben) turned 90° and moved NORTH of BLIND CAN Cinema, its door facing WEST like the cinema's
+  path: { w: 1.25, pts: [[75.95, -16.8], [70, -16.8], [70, -6.2]] } };   // x, z = the course room's centre · x0..z1 = the building's footprint · the white tile path: door → west → north to the cinema's forecourt
 const segD = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
 export const onMobilityPath = (x, z, m = 0) => { const P = MOBILITY.path.pts; for (let i = 0; i < P.length - 1; i++) if (segD(x, z, P[i], P[i + 1]) < MOBILITY.path.w / 2 + m) return true; return false; };
 export const inMobility = (x, z, m = 0) => (x > MOBILITY.x0 - m && x < MOBILITY.x1 + m && z > MOBILITY.z0 - m && z < MOBILITY.z1 + m) || onMobilityPath(x, z, m);
