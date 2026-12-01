@@ -235,8 +235,21 @@ function holySpirit(K) { const ST = '#b9ac92', LT = '#ddd5c2', lt = K.rgb(LT), E
     deco: { E: F => K.spr(F, 'wGothBig', F.W / 2 - 1.9, F.W / 2 + 1.9, 4.2, 9.9, 0.05, lt), W: F => K.spr(F, 'wGothBig', F.W / 2 - 1.9, F.W / 2 + 1.9, 4.2, 9.9, 0.05, lt), N: F => row(K, F, 'wGoth', 5, 1.1, 3.0, 6.4, lt, 2) } });
   hall(K, { box: [-383.7, 145.5, -378.5, 154.5], wall: 'ashlar', col: ST, trim: LT, eave: 4.6, rise: 1.5, ridge: 'v', ends: 'hh', over: 0.3, base: 0.7, baseCol: BASE, deco: { E: F => row(K, F, 'wGoth', 2, 1.0, 1.6, 4.0, lt, 1) } }); }
 
+// Two churches west of the tracks. Seen only unsharp in street pictures (1 Dec 2026): shapes and colours, not details.
+// Bethel AME Church, 1001 Cookman Ave at Langford St: buff brick under one gable, the door toward Cookman Avenue. The map has no outline here: it stands on OpenStreetMap's.
+function bethel(K) { const TN = '#c9a877', LT = '#efe6d2', lt = K.rgb(LT), E = 7.0;
+  hall(K, { box: [-758, -617, -742, -586], wall: 'brick', col: TN, trim: LT, eave: E, rise: 4.2, ridge: 'v', ends: 'gg', roofCol: '#5a4f48', over: 0.4, base: 0.7, baseCol: '#a88a5f',
+    deco: { S: F => { const c = F.W / 2; K.spr(F, 'doorArch', c - 1.1, c + 1.1, 0.5, 3.9, 0.08, K.rgb('#6a2a22')); K.spr(F, 'wRound', c - 1.2, c + 1.2, E + 0.4, E + 2.8, 0.05, lt); for (const d of [2.6, F.W - 2.6]) K.spr(F, 'wArch', d - 0.6, d + 0.6, 2.0, 5.2, 0.05, lt); steps(K, F, c - 1.8, c + 1.8, 3, 0, '#bdb39a', 0.167); },
+      E: F => row(K, F, 'wArch', 6, 1.2, 2.2, 5.6, lt, 2), W: F => row(K, F, 'wArch', 6, 1.2, 2.2, 5.6, lt, 2) } }); }
+// Friendship Baptist Church, 929 Mattison Ave: a white gabled church with steps up to its door.
+function friendship(K) { const lt = K.rgb('#ffffff'), E = 6.2;
+  hall(K, { box: [-698.5, -530, -684.5, -504.5], wall: 'clap', col: '#f1efe8', trim: '#ffffff', eave: E, rise: 3.8, ridge: 'v', ends: 'gg', roofCol: '#5d5f63', over: 0.4, base: 0.9, baseCol: '#b9b2a4',
+    deco: { S: F => { const c = F.W / 2; K.spr(F, 'doorArch', c - 1.0, c + 1.0, 0.9, 4.0, 0.08, K.rgb('#7a2a26')); K.spr(F, 'wRound', c - 1.0, c + 1.0, E + 0.3, E + 2.3, 0.05, lt); steps(K, F, c - 1.7, c + 1.7, 5, 0, '#bdb39a', 0.18); },
+      E: F => row(K, F, 'wArch', 5, 1.1, 2.0, 5.0, lt, 2), W: F => row(K, F, 'wArch', 5, 1.1, 2.0, 5.0, lt, 2) } }); }
+
 // each one stands on the map outline that holds its "at" point
 export const civicRecipes = () => [
   { at: [-541, -540], make: municipal }, { at: [-548, -630], make: station }, { at: [-524, -419], make: postOffice }, { at: [-451, -90], make: fireHouse }, { at: [-118, -41], make: library },
   { at: [-135, -72], make: trinity }, { at: [-57, 41.5], make: methodist }, { at: [-126, 205], make: firstBaptist }, { at: [97, -38], make: atonement }, { at: [-262, 277], make: unitedFellowship },
-  { at: [-24.5, -152.5], make: frenchBaptist }, { at: [-50, -183], make: laSenda }, { at: [-49, 397.5], make: cathedralAssembly }, { at: [-393, 165], make: holySpirit } ];
+  { at: [-24.5, -152.5], make: frenchBaptist }, { at: [-50, -183], make: laSenda }, { at: [-49, 397.5], make: cathedralAssembly }, { at: [-393, 165], make: holySpirit },
+  { at: [-750, -602], rect: [-758, -617, -742, -586], make: bethel }, { at: [-691, -517], make: friendship } ];

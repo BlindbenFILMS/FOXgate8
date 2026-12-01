@@ -75,7 +75,7 @@ export const PLACES = [
   P('distilling', 'Asbury Park Distilling Co.', 'bar', 'Downtown', '527 Lake Ave', 'Distillery and cocktail bar', 'check', -159, -572, { note: 'Latest source is from 2023' }),
   P('milk-sugar-love', 'Milk Sugar Love', 'cafe', 'Main St & west', '1319 Memorial Dr', 'Ice cream and bakeshop', 'open', -607, 514, { est: true }),
   P('adas-gojjo', "Ada's Gojjo", 'food', 'Main St & west', '1301 Memorial Dr', 'Ethiopian and Dominican', 'open', -607, 492, { est: true }),
-  P('r-bar', 'R Bar', 'food', 'Main St & west', '1114 Main St', 'New Orleans-inspired', 'open', -458, 258, { est: true }),
+  P('r-bar', 'R Bar', 'food', 'Main St & west', '1114 Main St', 'New Orleans-inspired', 'open', -463, 322, {}),
   P('plaza-tapatia', 'Plaza Tapatia', 'food', 'Main St & west', '707 Main St', 'Puebla-style Mexican', 'open', -491.5, -178, { est: true }),
   P('franks-deli', "Frank's Deli", 'food', 'Main St & west', '1406 Main St', 'Classic deli', 'open', -458, 643, { est: true }),
   P('catbird', 'Catbird', 'food', 'Main St & west', '1215 Sunset Ave', 'Pizza', 'open', -760, 640, { off: 'A few blocks west of this map, along Sunset Ave' }),
@@ -189,6 +189,7 @@ export const PLACES = [
   P('encanto-col', 'Encanto Col', 'cafe', 'Main St & west', '806 1st Ave', 'Coffee shop', 'check', -536, -12, { lite: true }),
   P('lucys-salon-unisex', "Lucy's Salon Unisex", 'shop', 'Main St & west', '803 2nd Ave', 'Hair salon', 'check', -510, 150, { lite: true }),
   P('asbury-park-roastery-2nd-avenue', 'Asbury Park Roastery, 2nd Avenue', 'cafe', 'Main St & west', '803 2nd Ave', 'Coffee roaster and cafe', 'check', -516, 146, { lite: true, sign: 'AP Roastery' }),
+  P('pizza-plus', 'Pizza Plus', 'food', 'Main St & west', '900 Main St', 'Pizza and fried chicken', 'check', -463, 30, { lite: true }),
   // ---- Main Street, block by block (names, kinds and pins from Google Maps, 1 Dec 2026; lite = an everyday storefront: a small dot on the far map) ----
   P('cowerks-at-junction-hall', 'Cowerks at Junction Hall', 'shop', 'Main St & west', '21 Main St', 'Shared work space', 'check', -508.5, -765.3, { lite: true }),
   P('second-life-bikes', 'Second Life Bikes', 'shop', 'Main St & west', '21 Main St', 'Bicycle shop', 'check', -508.5, -758, { lite: true }),
@@ -226,6 +227,20 @@ export const PLACES = [
   P('post-office', 'Asbury Park Post Office', 'civic', 'Main St & west', '801 Bangs Ave', 'The city post office at the corner of Main Street: pale stone, tall arched windows, a red tile roof', 'open', -524, -442.5, { sign: 'Post Office', note: 'Counter hours change; check before you go' }),
   P('fire-dept', 'Asbury Park Fire Department', 'civic', 'Main St & west', '800 Main St', 'Fire headquarters: the red-brick firehouse with the red engine doors', 'open', -463.5, -88, { sign: 'Fire Department', note: 'In an emergency call 911' }),
   P('library', 'Asbury Park Public Library', 'civic', 'The avenues', '500 1st Ave', 'The public library, in its white building at Grand Avenue and 1st Avenue', 'open', -100, -45.5, { sign: 'Public Library', note: 'Hours change; check before you go', nosign: true, turn: [1, 0], board: 4.8 }),
+  // ---- schools and places that serve the public (names, addresses and pins from Google Maps, 1 Dec 2026) ----
+  P('thurgood-marshall-school', 'Thurgood Marshall Elementary School', 'civic', 'Downtown', '600 Monroe Ave', 'Public elementary school: three storeys of red brick with a glass stair tower', 'open', -275, -303.5, { sign: 'Marshall Elementary School', nosign: true, turn: [0, 1], board: 4.8 }),
+  P('hope-academy', 'Hope Academy Charter School', 'civic', 'The avenues', '601 Grand Ave', 'Public charter school in a five-storey red-brick building', 'open', -99, -267, { sign: 'Hope Academy', nosign: true, turn: [1, 0], board: 4.8 }),
+  P('salvation-army', 'The Salvation Army', 'civic', 'The avenues', '605 Asbury Ave', 'Church and community services in a low tan-brick building', 'open', -266, -109.5, { sign: 'The Salvation Army', nosign: true, turn: [0, -1], board: 4.8 }),
+  P('interfaith-neighbors', 'Interfaith Neighbors', 'civic', 'Main St & west', '810 4th Ave', 'Charity: meals, housing help and job training', 'check', -541, 332, { lite: true }),
+  P('acelero-learning', 'Acelero Learning', 'civic', 'The avenues', '907 Grand Ave', 'Head Start centre for young children', 'check', -129, 68, { lite: true }),
+  P('alphabets-preschool-center', 'Alphabets Preschool Center', 'civic', 'The avenues', '701 Grand Ave', 'Preschool', 'check', -118, -189, { lite: true }),
+  P('college-achieve', 'College Achieve Public Charter School', 'civic', 'The avenues', '700 Grand Ave', 'Public charter high school', 'check', -62, -176, { lite: true, sign: 'College Achieve' }),
+  // ---- west of the tracks (names, addresses and pins from Google Maps, 1 Dec 2026) ----
+  P('community-affairs-center', 'Community Affairs & Resource Center', 'civic', 'Main St & west', '913 Sewall Ave', 'Non-profit help centre (once the Hispanic Affairs & Resource Center)', 'check', -716, -183, { lite: true, sign: 'Community Affairs Center' }),
+  P('board-of-education', 'Asbury Park Board of Education', 'civic', 'Main St & west', '910 4th Ave', 'Offices of the city school district', 'check', -659, 332, { lite: true, sign: 'Board of Education' }),
+  P('center-in-asbury-park', 'The Center in Asbury Park', 'civic', 'Main St & west', '806 3rd Ave', 'Non-profit: housing and meals', 'check', -548, 212, { lite: true }),
+  P('culinary-education-center', 'Culinary Education Center', 'civic', 'Main St & west', '101 Drury Ln', 'County vocational school for cooking', 'check', -700, 722, { lite: true }),
+  P('islander-caribbean', 'Islander Caribbean Restaurant', 'food', 'Main St & west', '100 Memorial Dr', 'Caribbean restaurant in the row of shops by the tracks', 'check', -596, -726.5, { lite: true }),
   // ---- places of worship (each has a board on a post on its lawn, as the real ones do) ----
   P('trinity-church', 'Trinity Church', 'worship', 'The avenues', '503 Asbury Ave', 'Episcopal church of grey stone at Grand Avenue, with a square tower and red doors', 'open', -125, -106.5, { nosign: true, turn: [0, -1], board: 4.8 }),
   P('first-methodist', 'First United Methodist Church', 'worship', 'The avenues', '906 Grand Ave', 'Brown-brick church at 1st Avenue: a porch of three arches and a small green copper lantern on the roof', 'open', -75.8, 49.6, { sign: 'First United Methodist', nosign: true, turn: [-1, 0], board: 4.8 }),
@@ -236,5 +251,8 @@ export const PLACES = [
   P('la-senda', 'Ministerio Internacional La Senda', 'worship', 'The avenues', '700 Grand Ave', 'Church at Sewall Avenue, in the tan gabled building with one great arch', 'open', -75.6, -178.4, { sign: 'La Senda', nosign: true, turn: [-1, 0], board: 4.8 }),
   P('cathedral-assembly', 'Cathedral Assembly by the Shore', 'worship', 'The avenues', '1200 Grand Ave', 'Red-brick church at 4th Avenue: four white columns, a red door, a white steeple', 'open', -72.5, 403.2, { sign: 'Cathedral Assembly', nosign: true, turn: [-1, 0], board: 4.8 }),
   P('holy-spirit', 'Holy Spirit Church', 'worship', 'The avenues', '705 2nd Ave', 'Roman Catholic church of pale stone at Bond Street, with a tall gabled front', 'check', -388.3, 132, { note: 'Listed as temporarily closed in late 2026: for now, a landmark to look at', nosign: true, turn: [0, -1], board: 4.8 }),
+  P('bethel-ame', 'Bethel AME Church', 'worship', 'Main St & west', '1001 Cookman Ave', 'African Methodist Episcopal church of buff brick at Langford Street', 'open', -750, -622, { sign: 'Bethel AME Church', nosign: true, turn: [0, -1], board: 4.8 }),
+  P('friendship-baptist', 'Friendship Baptist Church', 'worship', 'Main St & west', '929 Mattison Ave', 'White gabled church with steps up to its door', 'open', -691, -535, { sign: 'Friendship Baptist', nosign: true, turn: [0, -1], board: 4.8 }),
+  P('deliverance-center', 'Asbury Park Deliverance Evangelistic Center', 'worship', 'Main St & west', '905 Sewall Ave', 'Church', 'check', -640, -200, { lite: true, sign: 'Deliverance Center' }),
 ];
 export const byId = Object.fromEntries(PLACES.map(p => [p.id, p]));
