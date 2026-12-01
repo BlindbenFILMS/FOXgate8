@@ -9,6 +9,10 @@ import { PLACES, CATS, STATUS, byId } from './places.js';
 import { makeVisitor } from './avatar.js';
 import { makeLetters, placeSigns } from './signs.js';
 import { buildLandmarks, skipFootprint } from './landmarks.js';
+import { buildDowntown, claimFootprint } from './downtown.js';
+import { plantTrees, asburyTrees } from './trees.js';
+import { buildProps } from './props.js';
+import { buildHouses } from './houses.js';
 import { GAMES, placeGames } from './games.js';
 import { buildLife } from './life.js';
 import { makeSound } from './sound.js';
@@ -37,7 +41,7 @@ const sun = new THREE.DirectionalLight(0xfff0d2, 2.3), SUN = new THREE.Vector3(.
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = touch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 const shAt = { x: 1e9, z: 1e9, r: 1 }; let rich = true, slowT = 0, slowN = 0;
 // Shadows and the soft layers on the ground can be switched off (menu), and switch themselves off once if a phone cannot keep up.
-function setRich(on, quiet) { rich = on; sun.castShadow = on; for (const n of ['shade', 'mottle', 'contact']) { const o = scene.getObjectByName(n); if (o) o.visible = on; } if (on) shadows(true); store.set('rich', on ? '1' : '0'); const b = $('mRich'); b.setAttribute('aria-pressed', on); $('mRichS').textContent = on ? 'on' : 'off'; if (!quiet) toast(on ? 'Shadows and fine detail on.' : 'Shadows and fine detail off: lighter work for this device.', 3200); }
+function setRich(on, quiet) { rich = on; sun.castShadow = on; if (forest) forest.rich(on); if (props) props.rich(on); for (const n of ['shade', 'mottle', 'contact']) { const o = scene.getObjectByName(n); if (o) o.visible = on; } if (on) shadows(true); store.set('rich', on ? '1' : '0'); const b = $('mRich'); b.setAttribute('aria-pressed', on); $('mRichS').textContent = on ? 'on' : 'off'; if (!quiet) toast(on ? 'Shadows and fine detail on.' : 'Shadows and fine detail off: lighter work for this device.', 3200); }
 const glow = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 2, 64, 64, 64); gr.addColorStop(0, 'rgba(255,253,240,1)'); gr.addColorStop(0.1, 'rgba(255,247,216,.9)'); gr.addColorStop(0.38, 'rgba(255,241,200,.22)'); gr.addColorStop(1, 'rgba(255,241,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false })); s.scale.setScalar(560); s.renderOrder = -99; scene.add(s); return s; })();   // the sun itself, a soft bright disc in the sky
 function shadows(force) { if (!rich) return; let x, z, r; if (free) { x = free.l[0]; z = free.l[2]; r = clamp(Math.hypot(free.p[0] - x, free.p[1], free.p[2] - z) * 1.5, 110, 1400); } else if (mode === 'walk') { x = pos.x; z = pos.z; r = 110; } else if (mode === 'map') { x = mapv.u; z = -mapv.v; r = clamp(mapv.d * 0.95, 260, 1400); } else { x = 516; z = -512; r = 430; }
@@ -49,7 +53,7 @@ function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h
 addEventListener('resize', () => { resize(); lift(); }); addEventListener('orientationchange', () => setTimeout(() => { resize(); lift(); }, 250)); resize();
 
 // ---------- the town ----------
-let town, marks, letters, life, me, pins = [], mode = 'intro', T = 0, frame = 0, paused = false; const times = {};
+let town, marks, downtown, forest, props, houses, letters, life, me, pins = [], mode = 'intro', T = 0, frame = 0, paused = false; const times = {};
 const pos = new THREE.Vector3(509, 0, -292); let yaw = Math.PI, speed = 0, wade = 0;
 const cam = { yaw: Math.PI, pitch: 0.17, dist: touch ? 7.4 : 6.6, d: 6.6, lastLook: -9 }, mapv = { u: 400, v: 250, d: 800, tilt: 1.08 };
 const START = { u: 509, v: 292, yaw: Math.PI };   // the boardwalk at 3rd Avenue, looking up toward Convention Hall
@@ -58,10 +62,10 @@ const AVENUES = [['Wesley Lake', -235], ['Asbury Avenue', -123], ['1st Avenue', 
 async function boot() {
   try { await Promise.race([document.fonts.load('800 38px Archivo'), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
   await new Promise(r => { let went = false; const go = () => { if (!went) { went = true; setTimeout(r, 30); } }; requestAnimationFrame(go); setTimeout(go, 500); });   // (a tab opened in the background gets no frames: do not wait for one for ever)
-  let t0 = performance.now(); town = buildTown({ skip: skipFootprint }); scene.add(town.group); times.town = Math.round(performance.now() - t0); $('loadS').textContent = 'Putting up the signs…';
+  let t0 = performance.now(); town = buildTown({ skip: skipFootprint, claim: claimFootprint }); scene.add(town.group); times.town = Math.round(performance.now() - t0); $('loadS').textContent = 'Putting up the signs…';
   await new Promise(r => setTimeout(r, 20));
-  t0 = performance.now(); letters = makeLetters(); marks = buildLandmarks({ town, letters, byId }); scene.add(marks.group); life = buildLife({ town }); scene.add(life.group);
-  scene.add(placeSigns({ town, letters, places: PLACES, cats: CATS })); scene.add(placeGames({ town, letters, games: GAMES })); streetNames(); scene.add(letters.finish()); town.finish();
+  t0 = performance.now(); letters = makeLetters(); marks = buildLandmarks({ town, letters, byId }); scene.add(marks.group); downtown = buildDowntown({ town, places: PLACES }); scene.add(downtown.group); forest = plantTrees(asburyTrees(town.trees, downtown.trees), { touch }); scene.add(forest.group); forest.rich(rich); life = buildLife({ town }); scene.add(life.group);
+  scene.add(placeSigns({ town, letters, places: PLACES, cats: CATS })); scene.add(placeGames({ town, letters, games: GAMES })); houses = buildHouses({ town }); scene.add(houses.group); props = buildProps({ town, places: PLACES, kerb: downtown.kerb, yards: houses.yards, touch }); scene.add(props.group); props.rich(rich); marks.zones.push(...props.zones); streetNames(); scene.add(letters.finish()); town.finish();
   scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh && o.userData.moving) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; if (top === life.group || o.userData.moving) return; const m = o.material; if (o.renderOrder !== 0 || m.transparent || !m.isMeshLambertMaterial) return; o.receiveShadow = true; o.castShadow = !o.userData.ground; });   // everything that stands still casts a shadow and takes one
   times.rest = Math.round(performance.now() - t0);
   me = makeVisitor(); scene.add(me.group);
@@ -69,7 +73,7 @@ async function boot() {
   const at = byId[Q.get('at')], atGame = !at && GAMES.find(g => g.id === Q.get('at')); $('load').style.display = 'none';   // a link can open at a place or at a game
   if (at) { $('intro').style.display = 'none'; setMode('walk', true); goTo(at, true); }
   else if (atGame && (atGame.spot || byId[atGame.at])) { $('intro').style.display = 'none'; setMode('walk', true); if (atGame.spot) goTo({ n: atGame.n, arrive: atGame.arrive, face: atGame.spot }, true, () => openGameCard(atGame)); else goTo(byId[atGame.at], true); } else if (Q.get('map')) { $('intro').style.display = 'none'; spawn(START.u, START.v, START.yaw); setMode('map', true); } else if (Q.get('walk')) { $('intro').style.display = 'none'; spawn(START.u, START.v, START.yaw); setMode('walk', true); } else spawn(START.u, START.v, START.yaw);
-  window.ASBURY = { times, town, letters, scene, camera, pos, cam, mapv, PLACES, goTo, setMode, spawn, openCard, renderer, marks, get mode() { return mode; }, set free(v) { free = v; }, get T() { return T; }, sim(code, secs) { keys[code] = true; for (let i = 0; i < secs * 30; i++) { T += 1 / 30; step(1 / 30); } keys[code] = false; slow(); } };   // for testing
+  window.ASBURY = { times, town, downtown, forest, props, houses, letters, scene, camera, pos, cam, mapv, PLACES, goTo, setMode, spawn, openCard, renderer, marks, get snd() { return snd; }, get mode() { return mode; }, set free(v) { free = v; }, get T() { return T; }, sim(code, secs) { keys[code] = true; for (let i = 0; i < secs * 30; i++) { T += 1 / 30; step(1 / 30); } keys[code] = false; slow(); } };   // for testing
   requestAnimationFrame(loop);
 }
 // the gallery's fox, if someone asks for it (?fox=1): the same kit the gallery uses
@@ -109,6 +113,11 @@ const tp = new THREE.Vector3(), tq = new THREE.Quaternion(), tl = new THREE.Vect
 function camBlock(ax, ay, bx, by, pitch, d) { let best = 1; for (const i of town.near((ax + bx) / 2, (ay + by) / 2, d / 2 + 2, segOut)) { const o = town.obstacles[i]; if (o.kind === 'f' || o.off) continue; const p = o.pts;
     for (let a = 0, n = p.length; a < n; a += 2) { const b = (a + 2) % n, cx = p[a], cy = p[a + 1], ex = p[b] - cx, ey = p[b + 1] - cy, rx = bx - ax, ry = by - ay, den = rx * ey - ry * ex; if (Math.abs(den) < 1e-9) continue; const t = ((cx - ax) * ey - (cy - ay) * ex) / den, s = ((cx - ax) * ry - (cy - ay) * rx) / den;
       if (t > 0 && t < best && s >= 0 && s <= 1 && 1.5 + Math.sin(pitch) * d * t < (o.h || 8) + 0.5) best = t; } } return best; }
+// can the visitor see from (ax, ay) to (bx, by)? Looked at from above: yes, unless a building stands across the line. Trees, lamps and furniture hide nothing, nor does anything lower than a doorway (a porch, a rail)
+function sight(ax, ay, bx, by, slack = 0) { const rx = bx - ax, ry = by - ay, L = Math.hypot(rx, ry), n = Math.max(1, Math.ceil(L / 26)), end = L > slack ? 1 - slack / L - 0.002 : 0;   // (slack: the last metres before the far end do not count, for a point that sits in its own wall)
+  for (let k = 0; k < n; k++) { const mid = (k + 0.5) / n; for (const i of town.near(ax + rx * mid, ay + ry * mid, L / n / 2 + 3, segOut)) { const o = town.obstacles[i], b = o.bb; if (o.kind === 'f' || o.off || (o.h || 8) < 3.5 || Math.max(ax, bx) < b[0] || Math.min(ax, bx) > b[2] || Math.max(ay, by) < b[1] || Math.min(ay, by) > b[3]) continue; const p = o.pts;
+      for (let a = 0, q = p.length; a < q; a += 2) { const c = (a + 2) % q, cx = p[a], cy = p[a + 1], ex = p[c] - cx, ey = p[c + 1] - cy, den = rx * ey - ry * ex; if (Math.abs(den) < 1e-9) continue; const t = ((cx - ax) * ey - (cy - ay) * ex) / den, s = ((cx - ax) * ry - (cy - ay) * rx) / den; if (t > 0.002 && t < end && s >= 0 && s <= 1) return false; } } }
+  return true; }
 let free = null;   // (testing) a fixed camera: ASBURY.free = { p: [x, y, z], l: [x, y, z] }
 function pose(dt) {
   if (free) { tp.set(...free.p); tl.set(...free.l); }
@@ -192,23 +201,32 @@ function whereAmI() { closeDrawers(); if (window.ASBURY_PREVIEW) return toast('F
     () => toast('Could not get your location. Check that location is allowed for this page.', 4200), { enableHighAccuracy: true, timeout: 9000, maximumAge: 20000 }); }
 
 // ---------- pins: every place (and game) as a real button laid over the 3D view ----------
+// Walking, a pin shows only when its storefront is near (PIN_NEAR metres; the big landmarks PIN_FAR) and in plain sight: never through a building. It grows as you come up to it,
+// carries its name within PIN_NAME metres (four names at most), and the one the red button offers pulses and says what a tap does. The place whose card is open stays marked from anywhere.
+// On the map every pin shows, by the filter.
+const PIN_NEAR = 70, PIN_FAR = 150, PIN_NAME = 36;
 let sel = null, filter = 'all'; const v3 = new THREE.Vector3(), pinsEl = $('pins'); const hosts = new Set(GAMES.filter(g => g.at).map(g => g.at));
 function buildPins() { const mk = (o, kind, color, glyph, name, sub) => { const el = document.createElement('button'); el.className = 'pin nolab ' + kind; el.hidden = true; el.innerHTML = `<span class="sq" style="background:${color}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${glyph}"/></svg></span><span class="lab">${esc(name)}<small></small></span>`; el.setAttribute('aria-label', name + ', ' + sub); pinsEl.appendChild(el); const pin = { o, kind, el, lab: el.querySelector('.lab'), small: el.querySelector('small'), w: 0, d: 0, x: 0, y: 0, on: false }; pins.push(pin); return pin; };
   for (const p of PLACES) { if (p.off) continue; const pin = mk(p, 'place', CATS[p.c].color, CATS[p.c].glyph, p.n, CATS[p.c].one); pin.el.onclick = () => openCard(p); p.pin = pin; }
   for (const g of GAMES) { if (!g.spot) continue; const pin = mk(g, 'game', '#141312', 'M3 2.5l10 5.5-10 5.5z', g.n, 'a game to play'); pin.el.onclick = () => openGameCard(g); g.pin = pin; } }
 function updatePins() { const W = innerWidth, H = innerHeight, mapOn = mode === 'map', px = pos.x, pv = -pos.z, far = mapOn && mapv.d > 1000; let shown = [];
   for (const pin of pins) { const o = pin.o, s = o.spot || o; let ok = mode !== 'intro' && !tween.on && (pin.kind === 'game' ? filter === 'all' || filter === 'fun' || filter === 'game' : filter === 'all' || filter === o.c || (filter === 'game' && hosts.has(o.id))) || (o === sel && mode !== 'intro');
-    if (ok) { const d = Math.hypot(s.u - px, s.v - pv); pin.d = d; if (!mapOn && d > (o.top ? 520 : 190) && o !== sel) ok = false; if (ok && !mapOn && d < 2.5) ok = false; }
+    if (ok) { const d = Math.hypot(s.u - px, s.v - pv); pin.d = d; if (!mapOn && d < 2.5) ok = false;
+      else if (!mapOn && o !== sel) { if (d > (o.top ? PIN_FAR : PIN_NEAR)) ok = false;   // walking: only what is near …
+        else { if (pin.seeT == null || T - pin.seeT > 0.4) { const f = o.face, hit = sight(px, pv, f ? f.u + (f.nu || 0) * 0.7 : s.u, f ? f.v + (f.nv || 0) * 0.7 : s.v, 2.5); if (hit) { pin.see = true; pin.miss = 0; } else if (pin.seeT == null || T - pin.seeT > 3 || (pin.miss = (pin.miss || 0) + 1) > 1) pin.see = false; pin.seeT = T; }
+          if (!pin.see && d > 12) ok = false; } } }   // … and in plain sight: never through a building (looked at again every 0.4 s; it takes two looks to lose one, so a pin does not flicker at a corner)
     if (ok) { v3.set(s.u, mapOn ? 1 : (s.y || 5), -s.v).project(camera); if (v3.z > 1 || v3.z < -1 || Math.abs(v3.x) > 1.08 || Math.abs(v3.y) > 1.12) ok = false; else { pin.x = (v3.x * 0.5 + 0.5) * W; pin.y = (-v3.y * 0.5 + 0.5) * H; } }
-    if (ok !== pin.on) { pin.on = ok; pin.el.hidden = !ok; } if (!ok) continue; pin.el.style.transform = `translate3d(${pin.x.toFixed(1)}px,${pin.y.toFixed(1)}px,0)`; shown.push(pin); }
+    if (ok !== pin.on) { pin.on = ok; pin.el.hidden = !ok; } if (!ok) continue; pin.el.style.transform = `translate3d(${(pin.flip ? pin.x - pin.w + 39 : pin.x).toFixed(1)}px,${pin.y.toFixed(1)}px,0)`; shown.push(pin); }   // (flip: the name sits to the left of the tag, so it does not run off the screen)
   if (frame % 6 === 0) { // which tags get their name shown: the chosen one, then the big names, then whatever is closest — never two on top of each other
     shown.sort((a, b) => (b.o === sel) - (a.o === sel) || (mapOn ? (b.o.top || 0) - (a.o.top || 0) || (b.kind === 'game') - (a.kind === 'game') : 0) || a.d - b.d); const used = []; let n = 0;
     const sp = !mapOn && sel && sel.pin && sel.pin.on ? sel.pin : null;   // walking, with a place chosen: tags of places further off do not sit on top of its sign
     for (const pin of shown) { const shy = !!sp && pin !== sp && pin.d > sp.d && Math.abs(pin.x - sp.x) < 130 && pin.y > sp.y - 40 && pin.y < sp.y + 170; pin.el.classList.toggle('shy', shy); if (shy) continue;
-      const tiny = mapOn && pin.kind === 'game' && filter === 'all' && mapv.d > 520 && pin.o !== sel; pin.el.classList.toggle('tiny', tiny); if (tiny) { pin.el.classList.add('nolab'); pin.el.classList.remove('sel', 'far'); pin.el.style.zIndex = 0; continue; }
-      if (!pin.w) { pin.el.classList.remove('nolab'); pin.w = pin.lab.offsetWidth + 46; } const fits = !used.some(r => pin.x - 20 < r[2] && pin.x + pin.w > r[0] && pin.y - 44 < r[3] && pin.y + 4 > r[1]); const lab = (pin.o === sel) || (fits && n < (mapOn ? 26 : 9) && !(far && !pin.o.top && pin.o !== sel));
-      pin.el.classList.toggle('nolab', !lab); pin.el.classList.toggle('far', !mapOn && pin.d > 110); pin.el.classList.toggle('sel', pin.o === sel); pin.el.style.zIndex = pin.o === sel ? 5 : lab ? 3 : 1;
-      if (lab) { n++; used.push([pin.x - 20, pin.y - 44, pin.x + pin.w, pin.y + 4]); if (frame % 18 === 0) pin.small.textContent = mapOn ? '' : feet(pin.d); } else used.push([pin.x - 20, pin.y - 44, pin.x + 20, pin.y + 4]); } }
+      const tiny = mapOn && (pin.kind === 'game' || !!pin.o.lite) && filter === 'all' && mapv.d > 520 && pin.o !== sel; pin.el.classList.toggle('tiny', tiny); if (tiny) { pin.el.classList.add('nolab'); pin.el.classList.remove('sel', 'far'); pin.el.style.zIndex = 0; continue; }   // (games and everyday storefronts are small dots on the far map, so the big names stay readable)
+      if (!pin.w) { pin.el.classList.remove('nolab'); pin.w = pin.lab.offsetWidth + 46; pin.h = Math.max(48, pin.lab.offsetHeight + 12); } const flip = pin.x + pin.w - 17 > W - 4 && pin.x - pin.w + 20 > 2, x0 = flip ? pin.x - pin.w + 20 : pin.x - 20, x1 = flip ? pin.x + 20 : pin.x + pin.w, y1 = pin.y - 44 + pin.h, fits = !used.some(r => x0 < r[2] && x1 > r[0] && pin.y - 44 < r[3] && y1 > r[1]); const reach = !mapOn && !!actFor && actFor.o === pin.o, lab = (pin.o === sel) || reach || (fits && (mapOn ? n < 26 && !(far && !pin.o.top) : n < 4 && pin.d < PIN_NAME));   // (a long name takes two lines on a phone: pin.h is how tall its tag is)
+      pin.el.classList.toggle('nolab', !lab); pin.el.classList.toggle('reach', reach); pin.el.classList.toggle('sel', pin.o === sel); pin.el.style.zIndex = pin.o === sel ? 5 : reach ? 4 : lab ? 3 : 1;
+      const k = mapOn ? 1 : reach ? 1.22 : pin.o === sel ? 1.08 : clamp(1.12 - (pin.d - 8) / (PIN_NEAR - 8) * 0.6, 0.52, 1.12); if (k !== pin.k) { pin.k = k; pin.el.style.setProperty('--k', k.toFixed(2)); }   // (walking: the nearer, the bigger)
+      if ((lab && flip) !== !!pin.flip) { pin.flip = lab && flip; pin.el.classList.toggle('flip', pin.flip); }
+      if (lab) { n++; used.push([x0, pin.y - 44, x1, y1]); const t = mapOn ? '' : reach ? (pin.kind === 'game' ? (touch ? 'Tap to play' : 'Click or press E to play') : (pin.o.enter ? 'Walk in, or ' : '') + (touch ? 'tap' : 'press E') + ' to learn more').replace(/^./, c => c.toUpperCase()) : feet(pin.d); if (t !== pin.t) { pin.t = t; pin.small.textContent = t; pin.w = 0; } } else used.push([pin.x - 20, pin.y - 44, pin.x + 20, pin.y + 4]); } }
   const meEl = $('me'); if (mapOn && !tween.on) { v3.set(px, 1, pos.z).project(camera); meEl.style.display = 'block'; meEl.style.transform = `translate3d(${((v3.x * 0.5 + 0.5) * W).toFixed(1)}px,${((-v3.y * 0.5 + 0.5) * H).toFixed(1)}px,0)`; } else meEl.style.display = 'none';
   const hEl = $('here'); if (mapOn && hereUV && !tween.on) { v3.set(hereUV[0], 1, -hereUV[1]).project(camera); hEl.style.display = 'block'; hEl.style.transform = `translate3d(${((v3.x * 0.5 + 0.5) * W).toFixed(1)}px,${((-v3.y * 0.5 + 0.5) * H).toFixed(1)}px,0)`; } else hEl.style.display = 'none'; }
 function buildChips() { const bar = $('mapbar'), mk = (k, name, color) => { const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('aria-pressed', k === filter); b.innerHTML = (color ? `<i style="background:${color}"></i>` : '') + esc(name); b.onclick = () => { filter = k; for (const c of bar.children) c.setAttribute('aria-pressed', c === b); if (sel && k !== 'all' && (sel.file ? k !== 'game' && k !== 'fun' : sel.c !== k && !(k === 'game' && hosts.has(sel.id)))) closeCard(); }; bar.appendChild(b); return b; };
@@ -293,8 +311,8 @@ function addIdea() { const el = $('ideaIn'), t = el.value.trim().slice(0, 120); 
 
 // ---------- every frame ----------
 let last = performance.now();
-function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; if (paused) return; T += dt; frame++;
+function loop(now) { requestAnimationFrame(loop); snd.frame(); const dt = Math.min(0.1, (now - last) / 1000); last = now; if (paused) return; T += dt; frame++;
   if (rich && mode === 'walk' && !navigator.webdriver && frame > 90 && slowN < 150) { slowT += dt; if (++slowN === 150 && slowT / 150 > 0.045) setRich(false); }   // under about 22 pictures a second: drop the shadows
-  step(dt); pose(dt); shadows(); glow.position.copy(camera.position).addScaledVector(SUN, 1300); town.tick(T); marks.tick(T, dt); life.tick(T, dt, mode, pos.x, -pos.z);
+  step(dt); pose(dt); shadows(); glow.position.copy(camera.position).addScaledVector(SUN, 1300); town.tick(T); marks.tick(T, dt); life.tick(T, dt, mode, pos.x, -pos.z); forest.tick(camera); props.tick(camera);
   if (frame % 4 === 0) { const u = mode === 'map' ? mapv.u : pos.x, v = mode === 'map' ? mapv.v : -pos.z, c = marks.carouselAt; snd.tick({ shoreDist: mode === 'intro' ? 60 : Math.max(0, town.shore(v) - u) + (mode === 'map' ? mapv.d * 0.25 : 0), oceanPan: mode === 'walk' ? -Math.cos(cam.yaw) : 0.5, carouselDist: mode === 'walk' ? Math.hypot(u - c.u, v - c.v) : 999 }); } renderer.render(scene, camera); updatePins(); if (frame % 12 === 0) slow(); }
 boot().catch(e => { console.error(e); $('loadS').textContent = 'Something went wrong while building the town: ' + e.message; });

@@ -47,13 +47,20 @@
   /* pins */
   #pins { position:fixed; inset:0; z-index:8; pointer-events:none; overflow:hidden; }
   .pin { position:absolute; left:0; top:0; margin:-40px 0 0 -17px; padding:0; border:0; background:none; display:flex; align-items:flex-start; pointer-events:auto; will-change:transform; }
-  .pin .sq { position:relative; width:34px; height:34px; border:2px solid #fff; box-shadow:0 0 0 2px var(--ink); display:grid; place-items:center; flex:none; }
+  .pin .sq { position:relative; width:34px; height:34px; border:2px solid #fff; box-shadow:0 0 0 2px var(--ink); display:grid; place-items:center; flex:none; transform:scale(var(--k,1)); transform-origin:50% 100%; transition:transform .25s ease-out; }
   .pin .sq::after { content:""; position:absolute; left:50%; top:100%; margin:3px 0 0 -6px; border:6px solid transparent; border-top:8px solid var(--ink); border-bottom:0; }
   .pin svg { width:18px; height:18px; fill:#fff; display:block; }
   .pin .lab { margin:3px 0 0 7px; padding:3px 8px 4px; background:var(--paper); border:2px solid var(--ink); font-weight:800; font-size:.74rem; letter-spacing:.03em; white-space:nowrap; line-height:1.15; text-transform:uppercase; }
   .pin .lab small { display:block; font-weight:600; font-size:.66rem; letter-spacing:0; text-transform:none; }
+  .pin .lab { max-width:min(320px, 64vw); overflow:hidden; text-overflow:ellipsis; } body.walk .pin .lab { max-width:min(300px, 42vw); white-space:normal; overflow-wrap:anywhere; } .pin.flip { flex-direction:row-reverse; } .pin.flip .lab { margin:3px 7px 0 0; }
   .pin.nolab .lab { display:none; } .pin.sel .sq { box-shadow:0 0 0 2px var(--ink), 0 0 0 6px var(--accent); } .pin.sel .lab { background:var(--ink); color:#fff; }
-  .pin.far .sq { transform:scale(.76); transform-origin:50% 100%; } .pin.game .sq { background:var(--ink); border-color:#ffd43b; transform:scale(.82); transform-origin:50% 100%; } .pin.game.far .sq { transform:scale(.66); } .pin.shy { visibility:hidden; } .pin.tiny { margin:-9px 0 0 -9px; } .pin.tiny .sq { width:14px; height:14px; transform:none; border-width:2px; box-shadow:0 0 0 1px var(--ink); } .pin.tiny .sq::after, .pin.tiny svg { display:none; }
+  .pin.game .sq { background:var(--ink); border-color:#ffd43b; transform:scale(calc(var(--k,1) * .82)); } .pin.shy { visibility:hidden; } .pin.tiny { margin:-9px 0 0 -9px; } .pin.tiny .sq { width:14px; height:14px; transform:none; border-width:2px; box-shadow:0 0 0 1px var(--ink); } .pin.tiny .sq::after, .pin.tiny svg { display:none; }
+  /* walking: a pin fades in as it comes into sight, and the one within reach (the one the red button offers) pulses */
+  .pin { animation:pinIn .2s ease-out; } @keyframes pinIn { from { opacity:0; } to { opacity:1; } }
+  .pin.reach .sq::before { content:""; position:absolute; inset:-7px; border:3px solid var(--accent); animation:pinRing 1.15s ease-out infinite; pointer-events:none; }
+  @keyframes pinRing { from { transform:scale(.85); opacity:1; } to { transform:scale(1.75); opacity:0; } }
+  .pin.reach .lab { border-color:var(--accent); } .pin.reach .lab small { font-weight:800; color:var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .pin { animation:none; } .pin .sq { transition:none; } .pin.reach .sq::before { animation:none; } }
   #me { position:absolute; left:0; top:0; width:22px; height:22px; margin:-11px 0 0 -11px; background:var(--accent); border:3px solid #fff; box-shadow:0 0 0 2px var(--ink); display:none; transform-origin:50% 50%; }
   #me::after { content:"YOU"; position:absolute; left:50%; top:-22px; transform:translateX(-50%); font-size:.62rem; font-weight:800; letter-spacing:.1em; background:var(--ink); color:#fff; padding:1px 5px; }
   #here { position:absolute; left:0; top:0; width:18px; height:18px; margin:-9px 0 0 -9px; background:#1f6fd6; border:3px solid #fff; box-shadow:0 0 0 2px var(--ink), 0 0 0 10px rgba(31,111,214,.25); display:none; }
@@ -170,7 +177,7 @@
   <button class="item" id="mRich" aria-pressed="true">Shadows and fine detail <small id="mRichS">on</small></button>
   <button class="item" id="mVoice" aria-pressed="false">Read street names aloud <small id="mVoiceS">off</small></button>
   <button class="item" id="mHelp">How to get around <small>walk, look, map</small></button>
-  <p class="fine"><b>A first prototype.</b> The streets, lakes, beach and building outlines are real map data: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL. The boardwalk landmarks are built by hand from what the buildings look like; the rest of town is simple blocks for now, and business names are in plain lettering. The closed landmarks are shown in their prime. Places were checked in November 2026 — call ahead before you travel. The games come from the FOXGATE collection.<br><br>Made by the Blind Canvas Project.</p>
+  <p class="fine"><b>A first prototype.</b> The streets, lakes, beach and building outlines are real map data: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL. The boardwalk landmarks are built by hand from what the buildings look like; downtown fronts follow the real buildings where they could be looked up; the rest of town is simple blocks for now, and business names are in plain lettering. The closed landmarks are shown in their prime. Places were checked in November 2026 — call ahead before you travel. The games come from the FOXGATE collection.<br><br>Made by the Blind Canvas Project.</p>
 </aside>
 <aside id="list" class="drawer box" role="dialog" aria-labelledby="listH">
   <button class="x btn" data-close aria-label="Close the list">✕</button>
@@ -210,7 +217,7 @@
   <p>Walk the boardwalk, the beach and downtown. See what's around you, find a place, and play along the way.</p>
   <p class="count" id="introN"></p>
   <div class="row"><button class="btn red" id="goWalk">Walk the boardwalk</button><button class="btn" id="goMap">Open the map</button><button class="btn" id="goHere">Start where I am</button></div>
-  <p class="fine">A first prototype. Map data © OpenStreetMap contributors. The boardwalk landmarks are hand-built; the rest of town is simple blocks for now.</p>
+  <p class="fine">A first prototype. Map data © OpenStreetMap contributors. Boardwalk and downtown follow the real buildings; the rest is simple blocks for now.</p>
 </section>
 
 <div id="game" role="dialog" aria-labelledby="gameName"><div id="gameBar"><div><b id="gameName"></b><span id="gameBy"></span></div><button class="btn red" id="gameX">Back to Asbury</button></div><iframe id="gameFrame" title="Game" allow="autoplay; fullscreen; gamepad"></iframe></div>

@@ -151,7 +151,7 @@ export function buildLandmarks({ town, letters, byId = {} }) {
       const rim = [[x1 + 0.45, y0 - 0.45], [x1 + 0.45, y1 + 0.45], [x0 - 0.45, y1 + 0.45], [x0 - 0.45, y0 - 0.45]]; fan(S.plain, tu, tv, rim, top + 0.5, top + 3.9, i => i % 2 ? COPPER2 : COPPER);
       box(tu - 0.07, tv - 0.07, tu + 0.07, tv + 0.07, top + 3.8, top + 6.3, DARK); S.plain.tri(P3(tu, tv, top + 6.2), P3(tu, tv, top + 5.5), P3(tu - 1.5, tv + 0.3, top + 5.85), [0, 0], [0, 1], [1, 0.5], AWN[(k + (sg > 0 ? 0 : 2)) % AWN.length]);
       ob([x0, y0, x1, y0, x1, y1, x0, y1], 'w', top); }
-    const o = rectOb(u0, v0, u1, v1, 'h', h); o.signY = G + 0.2; o.bay = BAY; }
+    const o = rectOb(u0, v0, u1, v1, 'h', h); o.signY = G + 0.2; o.bay = BAY; o.fronts = [0, 1, 2, 3]; }   // (fronts: all four walls are shopfronts, so a shop on the Ocean Avenue side gets its sign there)
   pavilion(473, -106.5, 496, -33.5, 0); pavilion(475, 149.5, 501, 209.5, 3); pavilion(474, 271, 502, 334.5, 5); pavilion(474, 395, 503, 452.6, 1);
 
   // ---------- the round pavilion at 5th Avenue (once a Howard Johnson's) and the bandshell beside it ----------

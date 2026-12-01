@@ -1,0 +1,5 @@
+// the house fronts: no porch or door landing may stand on a street or a sidewalk, or inside another building or a tree
+module.exports = () => { const T = ASBURY.town, H = ASBURY.houses, out = [], P = T.obstacles.filter(o => o.kind === 'h' && o.pts.length === 8 && (o.h === 3.2 || o.h === 0.5)); let onWay = 0, inOther = 0;
+  for (const o of P) { for (let i = 0; i < 8; i += 2) if (T.onWay(o.pts[i], o.pts[i + 1], 0.25)) { onWay++; break; }
+    const cu = (o.pts[0] + o.pts[4]) / 2, cv = (o.pts[1] + o.pts[5]) / 2; for (const j of T.near(cu, cv, 3, [])) { const q = T.obstacles[j]; if (q === o || q.kind === 'b' || q.kind === 'h') continue; const qu = (q.bb[0] + q.bb[2]) / 2, qv = (q.bb[1] + q.bb[3]) / 2; if (qu > o.bb[0] && qu < o.bb[2] && qv > o.bb[1] && qv < o.bb[3] && q.kind === 'f' && !q.prop) { inOther++; break; } } }
+  out.push(JSON.stringify(H.count) + ', ' + H.triangles + ' triangles, ' + H.yards.length + ' shrubs'); out.push(P.length + ' porches and landings: ' + onWay + ' on a street or sidewalk, ' + inOther + ' with a tree or a lamp inside (both must be 0)'); return out.join('\n'); };

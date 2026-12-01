@@ -12,7 +12,7 @@ export function makeLetters(size = 2048) {
   const mc = document.createElement('canvas').getContext('2d'), shelves = [], soup = new Soup(), cache = new Map(), jobs = []; let yTop = 2, cv = null;
   const fontOf = (o, k) => `${o.weight || 800} ${(o.px || 38) * k}px Archivo, "Arial Black", Arial, sans-serif`;
   // o.big = tall landmark lettering (1.5x the pixels), o.small = street names on the road (0.625x). Only what changes the drawing is part of the key.
-  function add(text, o = {}) { const k = o.big ? 1.5 : o.small ? 0.625 : 1, key = [text, k, o.px, o.pad, o.stripe, o.weight, o.track, o.bg, o.fg, o.border, o.line].join('|'); if (cache.has(key)) return cache.get(key);
+  function add(text, o = {}) { const k = o.big ? 1.5 : o.small ? 0.625 : o.lite ? 0.75 : 1, key = [text, k, o.px, o.pad, o.stripe, o.weight, o.track, o.bg, o.fg, o.border, o.line].join('|'); if (cache.has(key)) return cache.get(key);
     const H = 64 * k, pad = (o.pad == null ? 20 : o.pad) * k, st = o.stripe ? 14 * k : 0, sp = (o.track == null ? 1.5 : o.track) * k; mc.font = fontOf(o, k); if ('letterSpacing' in mc) mc.letterSpacing = sp + 'px';
     const tw = Math.ceil(mc.measureText(text).width), W = Math.min(size - 4, Math.ceil(tw + pad * 2 + st));
     let sh = shelves.find(s => s.h === H && s.x + W + 2 <= size); if (!sh) { sh = { y: yTop, h: H, x: 2 }; shelves.push(sh); yTop += H + 2; }
@@ -27,7 +27,7 @@ export function makeLetters(size = 2048) {
   // a flat label lying on the ground (street names), reading along (du, dv)
   function decal(text, [u, v], [du, dv], height, o = {}) { const r = add(text, o), w = r.aspect * height, L = Math.hypot(du, dv) || 1, tu = du / L, tv = dv / L, su = -tv, sv = tu, [u0, v0, u1, v1] = r.uv, y = o.y || 0.06;
     const pt = (s, t) => P3(u + tu * s + su * t, v + tv * s + sv * t, y); soup.quad(pt(-w / 2, -height / 2), pt(w / 2, -height / 2), pt(w / 2, height / 2), pt(-w / 2, height / 2), [u0, v0], [u1, v0], [u1, v1], [u0, v1]); return w; }
-  function finish() { const tall = yTop <= size ? size : size * 2, f = Math.min(1, tall / yTop), q = size * f / tall; if (f < 1) console.warn('ASBURY lettering: the sheet is over-full (' + yTop + ' rows); squeezed to fit.');
+  function finish() { const tall = yTop <= size * 1.1 ? size : size * 2, f = Math.min(1, tall / yTop), q = size * f / tall; if (f < 1 && tall > size) console.warn('ASBURY lettering: the sheet is over-full (' + yTop + ' rows); squeezed to fit.');   // (up to a tenth too many rows are pressed onto one page: that costs nothing you can see and saves a second page of memory)
     cv = document.createElement('canvas'); cv.width = size; cv.height = tall; const g = cv.getContext('2d'); g.textBaseline = 'middle'; g.setTransform(1, 0, 0, f, 0, 0);
     for (const { text, o, k, x, y, W, H, pad, st, sp, tw } of jobs) { g.font = fontOf(o, k); if ('letterSpacing' in g) g.letterSpacing = sp + 'px';
       g.fillStyle = o.bg || '#ffffff'; g.fillRect(x, y, W, H);
@@ -47,8 +47,8 @@ function frontOf(town, u, v) { const out = []; let best = null;
       const raw = ((u - ax) * dx + (v - ay) * dy) / (L * L), nb = o.bay ? Math.max(1, Math.round(L / o.bay)) : 0, bi = nb ? Math.min(nb - 1, Math.floor(Math.max(0, Math.min(0.999, raw)) * nb)) : 0;   // a wall of shop bays: the sign sits in the middle of one bay
       const t = nb ? (bi + 0.5) / nb : Math.max(0.12, Math.min(0.88, raw)), qx = ax + dx * t, qy = ay + dy * t, d = Math.hypot(u - qx, v - qy); if (d > 34) continue;
       const nu = dy / L, nv = -dx / L;   // outward for a counter-clockwise outline
-      const open = town.onWay(qx + nu * 5, qy + nv * 5, 3) || (qx + nu * 4 > town.bwCentre(qy) - 10 && qx < town.bwEdge(qy));   // a street, a path or the boardwalk in front
-      const score = d + (open ? 0 : 22) + (inside ? 0 : 3) + (L < 6 ? 6 : 0);
+      const open = (o.fronts && o.fronts.includes(a / 2)) || town.onWay(qx + nu * 5, qy + nv * 5, 3) || (qx + nu * 4 > town.bwCentre(qy) - 10 && qx < town.bwEdge(qy));   // a wall built with shopfronts, or a street, a path or the boardwalk in front
+      const score = d + (open ? 0 : 22) + (inside ? 0 : 3) + (L < 6 && !inside ? 6 : 0);   // (a narrow front still carries the sign of the shop inside it)
       if (!best || score < best.score) best = { score, u: qx, v: qy, nu, nv, len: L, h: o.h || 6, t, a: [ax, ay], b: [p[b], p[b + 1]], ob: o, key: i + '|' + a, nb, bi }; } }
   return best; }
 
@@ -56,13 +56,13 @@ export function placeSigns({ town, letters, places, cats }) {
   const group = new THREE.Group(), posts = [], taken = new Set();
   for (const p of places) { if (p.off) continue; if (p.nosign && p.spot) { const f = p.face || p.spot; p.face = f; p.arrive = p.at ? { u: p.at[0], v: p.at[1] } : { u: f.u, v: f.v }; if (p.at && p.look != null) p.arrive.yaw = Math.PI - p.look * Math.PI / 180; continue; }   /* a landmark that put up its own lettering */ const col = cats[p.c].color, text = (p.sign || p.n).toUpperCase(); let f = p.nosign ? null : frontOf(town, p.u, p.v);
     if (f && f.score < 40) { if (f.nb) { let i = f.bi; const free = j => j >= 0 && j < f.nb && !taken.has(f.key + '|' + j); if (!free(i)) for (let d = 1; d < f.nb; d++) { if (free(i + d)) { i += d; break; } if (free(i - d)) { i -= d; break; } } taken.add(f.key + '|' + i); const tt = (i + 0.5) / f.nb; f.u = f.a[0] + (f.b[0] - f.a[0]) * tt; f.v = f.a[1] + (f.b[1] - f.a[1]) * tt; }   // one sign to a bay
-      const y = f.ob.signY || Math.min(3.85, Math.max(2.4, f.h - 1.35)), hgt = text.length > 22 ? 0.78 : 0.95, w = letters.board(text, [f.u, f.v], [f.nu, f.nv], y, hgt, { stripe: col, off: f.ob.signY ? 0.2 : undefined, maxW: Math.max(3, Math.min(9.5, f.nb ? f.len / f.nb - 1.3 : f.len * 0.92)) });
+      const so = f.ob.signOut && f.nu * f.ob.signOut[1] + f.nv * f.ob.signOut[2] > 0.7 ? f.ob.signOut[0] : 0;   /* a sign that hangs out at the edge of a porch (downtown.js sets signOut = [metres out, the way that wall faces]) */ const y = f.ob.signY || Math.min(3.85, Math.max(2.4, f.h - 1.35)), hgt = text.length > 22 ? 0.78 : 0.95, w = letters.board(text, [f.u, f.v], [f.nu, f.nv], y, hgt, { stripe: col, lite: p.lite, off: so || (f.ob.signY ? 0.2 : undefined), maxW: Math.max(3, Math.min(9.5, f.nb ? f.len / f.nb - 1.3 : f.len * 0.92)) });
       // keep the board on its wall
-      p.spot = { u: f.u + f.nu * 0.3, v: f.v + f.nv * 0.3, y: y + hgt + 0.5 }; let au = f.u + f.nu * 6.5, av = f.v + f.nv * 6.5; for (let k = 6.5; k > 1.2 && town.blocked(au, av, 0.6); k -= 1) { au = f.u + f.nu * k; av = f.v + f.nv * k; }
-      p.arrive = p.at ? { u: p.at[0], v: p.at[1] } : { u: au, v: av }; p.face = { u: f.u, v: f.v }; }
+      p.spot = { u: f.u + f.nu * (0.3 + so), v: f.v + f.nv * (0.3 + so), y: y + hgt + 0.5 }; let au = f.u + f.nu * (6.5 + so), av = f.v + f.nv * (6.5 + so); for (let k = 6.5; k > 1.2 && town.blocked(au, av, 0.6); k -= 1) { au = f.u + f.nu * (k + so); av = f.v + f.nv * (k + so); }
+      p.arrive = p.at ? { u: p.at[0], v: p.at[1] } : { u: au, v: av }; p.face = { u: f.u, v: f.v, nu: f.nu, nv: f.nv, w: f.nb ? f.len / f.nb : f.len }; }   /* (nu, nv: the way that wall faces · w: how much of it is this place's, for the tables in props.js) */
     else { // no storefront here: a post with a board, turned to the nearest way
-      const s = town.streetAt(p.u, p.v, 80); let nu = 0, nv = -1; if (s) { const dx = s.u - p.u, dy = s.v - p.v, L = Math.hypot(dx, dy) || 1; nu = dx / L; nv = dy / L; } if (p.c === 'park' && p.u > 500) { nu = -1; nv = 0; }
-      const gy = town.groundY(p.u, p.v); if (!town.inLake(p.u, p.v) && p.u < town.shore(p.v) - 2) { letters.board(text, [p.u, p.v], [nu, nv], gy + 2.5, 0.8, { stripe: col, both: true, off: 0.09 }); posts.push([p.u, p.v, gy]); }
+      const s = town.streetAt(p.u, p.v, 80); let nu = 0, nv = -1; if (s) { const dx = s.u - p.u, dy = s.v - p.v, L = Math.hypot(dx, dy) || 1; nu = dx / L; nv = dy / L; } if (p.c === 'park' && p.u > 500) { nu = -1; nv = 0; } if (p.turn) { nu = p.turn[0]; nv = p.turn[1]; }   /* (turn: [nu, nv] in a place's own data says which way its board faces) */
+      const gy = town.groundY(p.u, p.v); if (!p.lite && !town.inLake(p.u, p.v) && p.u < town.shore(p.v) - 2) {   /* (an everyday storefront with no wall to hang on gets no post: only its pin) */ letters.board(text, [p.u, p.v], [nu, nv], gy + 2.5, 0.8, { stripe: col, both: true, off: 0.09, maxW: p.board }); posts.push([p.u, p.v, gy]); }
       p.spot = { u: p.u, v: p.v, y: gy + 4 }; p.arrive = p.at ? { u: p.at[0], v: p.at[1] } : { u: p.u + nu * 5, v: p.v + nv * 5 }; p.face = { u: p.u, v: p.v }; }
     if (p.at && p.look != null) p.arrive.yaw = Math.PI - p.look * Math.PI / 180; }   // look: 0 = up the boardwalk, 90 = toward the ocean, 180 = down the boardwalk
   if (posts.length) { const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 3.4, 0.16).translate(0, 1.7, 0), new THREE.MeshLambertMaterial({ color: 0x23272c }), posts.length), M = new THREE.Matrix4(); posts.forEach(([u, v, y], i) => { M.makeTranslation(u, y, -v); m.setMatrixAt(i, M); }); m.frustumCulled = false; group.add(m); for (const [u, v] of posts) town.addObstacle([u - 0.2, v - 0.2, u + 0.2, v - 0.2, u + 0.2, v + 0.2, u - 0.2, v + 0.2], 'f', 3); }
