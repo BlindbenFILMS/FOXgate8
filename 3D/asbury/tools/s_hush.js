@@ -3,7 +3,7 @@
 // It cannot hide a real window, so it puts a gate on the frames (hold = the page is not being drawn), a gate on the timers, can tell the page it is hidden, and can jump the page's clock forward.
 module.exports = async (p, shot, errs) => {
   await p.addInitScript(() => {
-    const conn = AudioNode.prototype.connect; AudioNode.prototype.connect = function (dest, ...r) { if (dest instanceof AudioDestinationNode) { window.__ctx = this.context; window.__out = this; } return conn.call(this, dest, ...r); };   // the last thing before the speakers
+    const conn = AudioNode.prototype.connect; AudioNode.prototype.connect = function (dest, ...r) { if (dest instanceof AudioDestinationNode) { window.__ctx = this.context; if (this.gain) window.__out = this; } else if (dest instanceof DynamicsCompressorNode && this.gain) window.__out = this; return conn.call(this, dest, ...r); };   // the master volume: the last gain before the speakers (or before the limiter in front of them)
     const raf = window.requestAnimationFrame.bind(window); let q = []; window.__hold = sessionStorage.getItem('hold') === '1';
     window.requestAnimationFrame = cb => { if (window.__hold) { q.push(cb); return 0; } return raf(cb); };
     window.__frames = n => { const a = q.splice(0, n == null ? q.length : n); a.forEach(cb => raf(cb)); return a.length; };   // let n held frames through (all of them if no n)
