@@ -60,7 +60,7 @@ export const SIGN_DEST = [
   { to: 'chess', label: 'TALKING CHESS', icon: '♞', sub: 'Two tables at the end of the walk', route: [[33, 5.5], [30, 13], [29.5, 18.2], [25, 27], [18, 40], [8, 46], [-5.6, 50.2]] },
   { to: 'paint', label: 'PAINT TOGETHER', icon: '🖌', sub: 'A big shared canvas', route: [[33, -5.5], [30, -13], [29.5, -18.2], [25, -27], [18, -40], [8, -46], [-5.4, -49.6]] },
   { to: 'skate', label: 'SKATE PARK', icon: '🛹', sub: 'Fox skating · the White Cane film', route: [[33, -5], [37, -6.5], [46, -6], [56, -1], [61, 0], [62.5, 8], [62.5, 21.2]] },
-  { to: 'mobility', label: 'MOBILITY COURSE', icon: '◼', sub: 'The Ora-VNC™ course · walk it', route: [[33, -5], [37, -6.5], [46, -6], [56, -1], [61, 0], [70, 0], [70, -16.8], [73.4, -16.8]] },
+  // (2 Dec, Ben) the MOBILITY COURSE arm is gone from the signpost: the course has its own page now
 ];
 
 const texLive = (w, h, draw, rep) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };   // (one that's drawn on again later)

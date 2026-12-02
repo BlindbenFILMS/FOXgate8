@@ -95,7 +95,7 @@ export function setupGames({ G, announce = () => {} }) {
     const work = { ...g.work, overlay: { ...g.work.overlay, anim: M(g.work.overlay.anim) } };
     try {
       play = mods[0].playOnPainting({ make: mods[1][g.fn], scene, camera, renderer, ...P, work,
-        say: t => { try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(t)); } catch (e) {} },
+        say: t => { try { speechSynthesis.cancel(); if (window.__muted || !String(t || '').trim()) return; const u = new SpeechSynthesisUtterance(t); u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {} },   // (2 Dec, Ben: the instruction voice stopped when a button was tapped, on the phone) the games call say('') to hush the computer voice before each of Ben's recorded lines. Speaking that empty line woke the phone's speech voice, which cut off Ben's recording. Now an empty line only hushes, as on the AR page.
         buzz: p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} },
         story: () => g.story ? story(g.story) : null,
         onEnd: () => bar(true) });

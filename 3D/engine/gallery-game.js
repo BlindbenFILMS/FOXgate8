@@ -6,7 +6,7 @@ import { GLTFLoader } from '../vendor/three/addons/GLTFLoader.js';
 import { MeshBVH } from '../vendor/three/three-mesh-bvh.js';
 import { FILM as MOB_FILM } from './gallery-mobility.js';
 import { setupFoxes } from './gallery-foxes.js';
-import { buildMobility } from './gallery-mobility.js';   // (13 Nov, Ben) the Ora-VNC™ mobility course building   // (13 Nov, Ben) every visitor is the 8 GATES game's fox
+import { buildMobility } from './gallery-mobility.js'; import { COURSE_ON } from './gallery-garden-plan.js';   // (13 Nov, Ben) the Ora-VNC™ mobility course building   // (13 Nov, Ben) every visitor is the 8 GATES game's fox
 import { mergeGeometries } from '../vendor/three/addons/BufferGeometryUtils.js';
 import { rr, pick, clamp, smooth, damp, makeGradient } from '../village-game.js';
 import { foxKit, PLAYER_MALE, PLAYER_FEMALE } from '../fox-kit.js';
@@ -221,7 +221,7 @@ export async function createGallery({ container, onProgress = () => {}, onNear =
   } catch (e) { console.warn('[skate] park skipped', e); park = null; }
   // (13 Nov, Ben) THE MOBILITY COURSE: Design's course room in its own building between the Academy of Music and the cinema
   let MOB = null;
-  if (campus) try { MOB = await buildMobility({ THREE, scene, ground: () => 0, RES }); } catch (e) { console.warn('[mobility] course skipped', e); MOB = null; }
+  if (campus && COURSE_ON) try { MOB = await buildMobility({ THREE, scene, ground: () => 0, RES }); } catch (e) { console.warn('[mobility] course skipped', e); MOB = null; }
   // (15 Nov, Ben) the course's film plays on the lobby wall (with sound, while you're in the lobby or the course) once its .mp4 is in gallery/video/
   let mobScreen = null; if (MOB && MOB.screen) try { const url = (window.GMEDIA || (u => u))(BASE + MOB_FILM.file); const r = await fetch(url, { method: 'HEAD' }); if (r.ok && /video|octet/.test(r.headers.get('content-type') || 'video')) { const S = MOB.screen; mobScreen = { u: 'mobility:film', local: url, box: S.box, faces: [5], posterMat: S.posterMat, vol: 0.9, dist: 6, reach: 14, minVol: 0.1, p: S.p, zone: S.zone }; MOB.filmOnWall = true; } } catch (e) {}
   // comment spots (11 Oct): the only places a floating note can be left: a raised yellow pad and a YOUR COMMENTS HERE sign

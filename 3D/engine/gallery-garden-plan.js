@@ -22,12 +22,14 @@ export const CAMPUS = {
 // and a path of white foam tiles from the east walk to the door
 // (15 Nov, Ben) moved back + east, off the ring path, and 3.6 m longer at the front: a LOBBY between the door and the course (room to walk, the film, the facts).
 // x, z = the course room's centre; the shell stands 0.15 m clear of the room's own walls (they used to share a plane and flickered)
+// (2 Dec, Ben) the Ora-VNC course moves to a page of its own: it is no longer in the gallery. Set COURSE_ON = true to bring the building back.
+export const COURSE_ON = false;
 export const MOBILITY = { x: 84.9, z: -16.8, rot: -Math.PI / 2, x0: 75.7, x1: 90.6, z0: -20.5, z1: -13.1,   // (24 Nov, Ben) same way round, moved to the SOUTH side of the cinema: the cinema between it and the skate park
   lobby: 3.6, gap: 0.15,   // (15 Nov, Ben) turned 90° and moved NORTH of BLIND CAN Cinema, its door facing WEST like the cinema's
   path: { w: 1.25, pts: [[75.95, -16.8], [70, -16.8], [70, -6.2]] } };   // x, z = the course room's centre · x0..z1 = the building's footprint · the white tile path: door → west → north to the cinema's forecourt
 const segD = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
-export const onMobilityPath = (x, z, m = 0) => { const P = MOBILITY.path.pts; for (let i = 0; i < P.length - 1; i++) if (segD(x, z, P[i], P[i + 1]) < MOBILITY.path.w / 2 + m) return true; return false; };
-export const inMobility = (x, z, m = 0) => (x > MOBILITY.x0 - m && x < MOBILITY.x1 + m && z > MOBILITY.z0 - m && z < MOBILITY.z1 + m) || onMobilityPath(x, z, m);
+export const onMobilityPath = (x, z, m = 0) => { if (!COURSE_ON) return false; const P = MOBILITY.path.pts; for (let i = 0; i < P.length - 1; i++) if (segD(x, z, P[i], P[i + 1]) < MOBILITY.path.w / 2 + m) return true; return false; };
+export const inMobility = (x, z, m = 0) => COURSE_ON && (x > MOBILITY.x0 - m && x < MOBILITY.x1 + m && z > MOBILITY.z0 - m && z < MOBILITY.z1 + m) || onMobilityPath(x, z, m);
 export const SKATE = { x: 62.5, z: 37.5, w: 24, d: 28, x0: 50.5, x1: 74.5, z0: 23.5, z1: 51.5 };   // (15 Nov, Ben) 3 m further back, off the ring path, with grass between   // (north of the ring path, which crossed its first spot)
 const inRect = (x, z, r, m = 0) => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m;
 export const onCampus = (x, z, m = 0) => inRect(x, z, CAMPUS.why, m) || inRect(x, z, CAMPUS.amb, m) || inRect(x, z, { x0: CAMPUS.cinema.x0 - 3.2, x1: CAMPUS.cinema.x1, z0: CAMPUS.cinema.z0, z1: CAMPUS.cinema.z1 }, m)
@@ -109,7 +111,7 @@ export function planGarden() {
     for (const [arr, m] of [[trees, 3.2], [poles, 0.9], [benches, 1.5]]) for (let i = arr.length - 1; i >= 0; i--) if (inM(arr[i][0], arr[i][1], m)) arr.splice(i, 1); }
   // (15 Nov, Ben) the petal river is PAINTED round the mobility course building, not under it (the plan above still uses the old line, so no tree moves)
   const riverPaint = (() => { const M = MOBILITY, m = 2.2, out = []; for (let i = 0; i < river.length - 1; i++) for (let k = 0; k < 6; k++) { const t = k / 6; out.push([river[i][0] + (river[i + 1][0] - river[i][0]) * t, river[i][1] + (river[i + 1][1] - river[i][1]) * t]); } out.push(river[river.length - 1]);
-    const push = p => { if (p[0] > M.x0 - m && p[1] > M.z0 - m && p[1] < M.z1 + m) p[0] = Math.max(p[0], M.x1 + m); };   // round the EAST side (the river already runs mostly east of the walk)
+    const push = p => { if (COURSE_ON && p[0] > M.x0 - m && p[1] > M.z0 - m && p[1] < M.z1 + m) p[0] = Math.max(p[0], M.x1 + m); };   // round the EAST side (the river already runs mostly east of the walk)
     out.forEach(push); for (let it = 0; it < 120; it++) { const nx = out.map((q, i) => i && i < out.length - 1 ? (out[i - 1][0] + q[0] * 2 + out[i + 1][0]) / 4 : q[0]); out.forEach((q, i) => { q[0] = nx[i]; }); out.forEach(push); } return out; })();
   cache = { paths, river, riverPaint, lanterns: [], benches, trees, poles, pathDist, riverDist };
   return cache;
