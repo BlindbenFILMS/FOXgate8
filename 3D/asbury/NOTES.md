@@ -455,6 +455,11 @@ More recordings from Ben's FOXgate8 library, each heard from where it is on the 
 
 - The beach umbrellas' canopies flutter in the sea wind, their rims most, each a little out of step with its neighbours (the same wind clock as the flags: `windy(material, 0.045, 3.4, '1.0 - uv.y')` in `town.js`; `windy` now takes what says how far a point is from where the cloth is held). A few centimetres at the rim: seen up close, not from the boardwalk.
 
+## Surfers by the 8th Avenue jetty (2 Dec 2026)
+
+- Five surfers in black wetsuits on the water either side of the 8th Avenue jetty (`life.js`). Each waits on a board 34 to 50 m out, sitting and facing the sea; now and then (every half minute to a minute and a half) paddles in, stands and rides a wave toward the beach for six seconds, angled along the wave, sits in the white water, and paddles back out. Their places, timing and board colours come from where each one is, never the town's dice. They are drawn only when the camera looks that way.
+- Not checked: on which Asbury Park beaches surfing is allowed. The 8th Avenue jetty was chosen because it is the town's best-known surf spot.
+
 ## Two addresses (1 Dec 2026)
 
 The map is published in two places, from the same files:
